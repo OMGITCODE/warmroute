@@ -7,3 +7,9 @@ dist/
 samconfig.local.toml
 .DS_Store
 Thumbs.db
+dist-lambda/
+infra/warmroute-cloudshell.zip
+video/work/
+video/clips/*.mp4
+.claude/
+infra/template.demo.yaml
