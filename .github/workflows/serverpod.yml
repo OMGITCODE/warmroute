@@ -1,0 +1,40 @@
+name: Serverpod
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install Serverpod 4.2
+        run: |
+          dart pub global activate serverpod_cli 4.2.0
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: Generate workspace, migration and test dispatch
+        run: node serverpod/prepare.mjs
+      - name: Start embedded Postgres and verify concurrent claims over HTTP
+        run: |
+          cd serverpod/runtime/warmroute/warmroute_server
+          serverpod --no-analytics start --no-tui > "$RUNNER_TEMP/serverpod.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..100}; do
+            if curl -fsS http://127.0.0.1:8082/ > /dev/null 2>&1; then break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8082/ | grep -q WarmRoute
+          cd "$GITHUB_WORKSPACE"
+          CLAIMS=100 node serverpod/smoke.mjs

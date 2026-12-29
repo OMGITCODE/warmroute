@@ -13,3 +13,9 @@ video/work/
 video/clips/*.mp4
 .claude/
 infra/template.demo.yaml
+
+# Generated Dart workspace, local DB and credentials
+/serverpod/runtime/
+/serverpod/.dart_tool/
+**/config/passwords.yaml
+**/.serverpod/

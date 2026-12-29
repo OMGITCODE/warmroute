@@ -1,0 +1,12 @@
+class: DispatchRoom
+table: wr_dispatch_room
+fields:
+  code: String
+  payload: String
+  expires: DateTime
+indexes:
+  wr_dispatch_room_code:
+    fields: code
+    unique: true
+  wr_dispatch_room_expiry:
+    fields: expires
