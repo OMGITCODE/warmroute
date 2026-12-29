@@ -22,23 +22,10 @@ jobs:
         run: |
           dart pub global activate serverpod_cli 4.2.0
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
-      - name: Generate workspace, migration and test dispatch
-        run: node serverpod/prepare.mjs
-      - name: Review generated SQL and model definitions for the first cloud release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codestorm-serverpod'
-        working-directory: serverpod/runtime/warmroute/warmroute_server/migrations
+      - name: Build release with checked-in migrations and test dispatch
         run: |
-          du -ah .
-          node --input-type=module <<'JS'
-          import { readdirSync, readFileSync } from 'node:fs';
-          for (const path of readdirSync('.', { recursive: true }).sort()) {
-            if (!/^(migration_registry\.txt|\d{17}[-a-z0-9]*\/(?:[a-z_]+\.(?:json|sql|yaml|txt)))$/.test(path)) continue;
-            const raw = readFileSync(path, 'utf8');
-            const data = path.endsWith('.json') ? JSON.stringify(JSON.parse(raw)) : raw;
-            const chunks = data.match(/[\s\S]{1,3500}/g) ?? [''];
-            chunks.forEach((chunk, i) => console.log('SCHEMA ' + JSON.stringify([path, i, chunks.length, chunk])));
-          }
-          JS
+          node serverpod/prepare.mjs --release
+          diff -r serverpod/migrations serverpod/runtime/warmroute/warmroute_server/migrations
       - name: Start embedded Postgres and verify concurrent claims over HTTP
         run: |
           cd serverpod/runtime/warmroute/warmroute_server

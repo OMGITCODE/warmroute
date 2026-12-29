@@ -1,6 +1,14 @@
 # Deploy the CodeStorm edition
 
-## Requirements
+## Deploy from GitHub
+
+Use the [CodeStorm console](https://serverpod.dev/to/codestorm-console) to create or select the WarmRoute project with PostgreSQL enabled. Check the trial terms before launching. The Cloud login can differ from the account that owns this GitHub repository.
+
+1. In the Serverpod account settings, open **Security** and create a short-lived personal access token. Copy it directly to the [GitHub Actions repository secret form](https://github.com/OMGITCODE/warmroute/settings/secrets/actions/new) under the name `SERVERPOD_CLOUD_TOKEN`. Keep the token out of chat, code and workflow inputs.
+2. Open [Deploy WarmRoute to Serverpod Cloud](https://github.com/OMGITCODE/warmroute/actions/workflows/deploy.yml). Select **Run workflow**, choose `main` and enter the existing project ID without a URL or domain. Normal pushes only run tests.
+3. The workflow builds the site, checks the saved migrations and uses the [Serverpod Cloud action](https://docs.serverpod.dev/cloud/guides/deploy-from-ci-with-github-actions) to upload the server. Check the rollout in the Cloud console and complete the public checks below. Revoke a one-use token after verification.
+
+## Local setup
 
 Use a current stable Dart SDK, Node 22 with npm, Git and Serverpod CLI 4.2.0. The server-only project uses embedded PostgreSQL locally. Docker, AWS credentials and an AI key are unnecessary for this path.
 
@@ -50,7 +58,7 @@ node serverpod/prepare.mjs --inspect
 node serverpod/prepare.mjs --deploy
 ```
 
-These commands rebuild and test first. The CLI runs inside `serverpod/runtime/warmroute/warmroute_server`. The generated project stays local. Reuse it for future deploys to the same database. Preserve its migration directory, migration registry, project link and the adjacent schema marker when moving machines. New workspaces create fresh timestamped migration histories. Before a later production release, version the reviewed non-secret migrations and config separately from credentials.
+These commands rebuild and test first. The CLI runs inside `serverpod/runtime/warmroute/warmroute_server`. New workspaces reuse the checked-in history in `serverpod/migrations`. Existing workspaces keep their local migrations. Before switching an existing database over to CI, compare its history to the checked-in registry. For a schema change, start from the current checked-in history, run the local preparation script, review the new migration and commit the updated migrations and `serverpod/dispatch-schema.txt` from the generated workspace. Keep passwords and project links local.
 
 The build stages the compiled Vite site in `web/warmroute`, which the web server serves with a fallback to the React entry. The generated template ignores `web/app`. The preparation script explicitly includes the WarmRoute site through `.scloudignore`. Check for `web/warmroute/index.html`, the asset chunks, icons and migrations in the file list. Never upload local passwords, the embedded database, recordings or raw project folders as static files.
 

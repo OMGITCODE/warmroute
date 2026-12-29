@@ -1,6 +1,6 @@
 // Run with Node 22+. The CLI generates its own compatible workspace and local passwords.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -24,9 +24,15 @@ function run(cwd, tool, words, env = {}) {
 }
 const pod = (...words) => run(server, 'serverpod', ['--no-analytics', ...words]);
 mkdirSync(root, {recursive:true});
-if (!existsSync(join(server, 'pubspec.yaml'))) {
+const fresh = !existsSync(join(server, 'pubspec.yaml'));
+if (fresh) {
   run(root, 'serverpod', ['--no-analytics','create','warmroute','--no-interactive',
     '--template','server','--database','--no-redis','--no-auth','--website','--no-webapp','--ide','none']);
+  // Only replace the template's brand-new migrations. Preserve existing workspaces.
+  const migrations = join(server, 'migrations');
+  renameSync(migrations, join(root, 'template-migrations-' + Date.now()));
+  cpSync(join(here, 'migrations'), migrations, {recursive:true});
+  cpSync(join(here, 'dispatch-schema.txt'), join(root, 'dispatch-schema.txt'));
 }
 if (!existsSync(join(server, 'config', 'development.yaml'))) {
   throw Error('Incomplete workspace. Check the Serverpod CLI version and create output.');
@@ -44,6 +50,7 @@ pod('generate');
 const marker = join(root, 'dispatch-schema.txt');
 const schema = readFileSync(join(here,'lib','src','dispatch_room.spy.yaml'), 'utf8');
 if (!existsSync(marker) || readFileSync(marker,'utf8') !== schema) {
+  if (args.has('--release')) throw Error('Review and commit the dispatch migration and schema before deploying.');
   pod('create-migration','--tag','dispatch');
   writeFileSync(marker, schema);
 }

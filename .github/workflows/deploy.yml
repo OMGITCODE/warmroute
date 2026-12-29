@@ -1,0 +1,56 @@
+name: Deploy WarmRoute to Serverpod Cloud
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: Existing Serverpod Cloud project ID (without the domain)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: warmroute-cloud
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SERVER_DIR: serverpod/runtime/warmroute/warmroute_server
+    steps:
+      - name: Check project ID
+        shell: bash
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+        run: |
+          if [[ ! "$PROJECT_ID" =~ ^[a-z0-9][a-z0-9-]*[a-z0-9]$ ]]; then
+            echo "Enter the Cloud project ID without the domain."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Install Serverpod 4.2
+        run: |
+          dart pub global activate serverpod_cli 4.2.0
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: Build and test the web app and server
+        run: |
+          node serverpod/prepare.mjs --release
+          test -s "$SERVER_DIR/web/warmroute/index.html"
+          test -s "$SERVER_DIR/migrations/migration_registry.txt"
+          diff -r serverpod/migrations "$SERVER_DIR/migrations"
+      - name: Deploy to the selected Cloud project
+        uses: serverpod/serverpod_cloud_deploy@718e1530a4846f312df362f0b75a35b9cf583c62
+        with:
+          token: ${{ secrets.SERVERPOD_CLOUD_TOKEN }}
+          project_id: ${{ inputs.project_id }}
+          project_dir: ${{ github.workspace }}/${{ env.SERVER_DIR }}
+          working_directory: ${{ env.SERVER_DIR }}
