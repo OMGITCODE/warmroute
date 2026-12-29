@@ -54,3 +54,6 @@ jobs:
           project_id: ${{ inputs.project_id }}
           project_dir: ${{ github.workspace }}/${{ env.SERVER_DIR }}
           working_directory: ${{ env.SERVER_DIR }}
+      - name: Check deployed demo with one isolated shift
+        if: inputs.project_id == 'warmroute'
+        run: node serverpod/verify-release.mjs

@@ -93,6 +93,8 @@ void main() {
       expect(snapshot['short'],37-quantity);
       expect(snapshot['version'],3);
       expect(snapshot['bundles'][0]['receivedAt'],123);
+      expect(snapshot['bundles'][0]['gapBefore'],32);
+      expect(snapshot['bundles'][0]['gapAfter'],37-quantity);
       expect(snapshot['history'][0]['value'],quantity);
       expect((snapshot['planned'] as List).cast<int>().reduce((x,y)=>x+y),40+quantity);
     }

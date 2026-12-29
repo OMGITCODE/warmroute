@@ -6,7 +6,7 @@ Use the [CodeStorm console](https://serverpod.dev/to/codestorm-console) to creat
 
 1. In the Serverpod account settings, open **Security** and create a short-lived personal access token. Copy it directly to the [GitHub Actions repository secret form](https://github.com/OMGITCODE/warmroute/settings/secrets/actions/new) under the name `SERVERPOD_CLOUD_TOKEN`. Keep the token out of chat, code and workflow inputs.
 2. Open [Deploy WarmRoute to Serverpod Cloud](https://github.com/OMGITCODE/warmroute/actions/workflows/deploy.yml). Select **Run workflow**, choose `main` and enter the existing project ID without a URL or domain. Normal pushes only run tests.
-3. The workflow builds the site, checks the saved migrations and uses the [Serverpod Cloud action](https://docs.serverpod.dev/cloud/guides/deploy-from-ci-with-github-actions) to upload the server. Check the rollout in the Cloud console and complete the public checks below. Revoke a one-use token after verification.
+3. When deploying to the WarmRoute project the last step checks a single fictional shift on the public URL. The workflow builds the site, checks the saved migrations and uses the [Serverpod Cloud action](https://docs.serverpod.dev/cloud/guides/deploy-from-ci-with-github-actions) to upload the server. Check the rollout in the Cloud console and complete the public checks below. Revoke a one-use token after verification.
 
 ## Local setup
 
@@ -65,8 +65,8 @@ The build stages the compiled Vite site in `web/warmroute`, which the web server
 ## Public acceptance check
 
 1. Open the default web address printed by the CLI in a private window, then open the same bare URL in another browser. Each should start its own shift.
-2. Use **Invite a phone** to join the first shift on a second device. Change the forecast, record a donation and check the other screen after four seconds. Test a fresh link with the QR code on a different network.
-3. Run the two-volunteer race. Pick up the winning bundle, deliver it once and refresh. The log and the five delivered blankets must persist.
+2. Use **Invite a phone** to join the first shift on a second device. Change the forecast, record a donation and check that the other screen updates after the server commits. Test a fresh link with the QR code on a different network.
+3. Run the two-volunteer race. Pick up the winning bundle, deliver it once and refresh. The log and the five delivered blankets must persist. Try a new shift and count three of five instead. Verify three received and 34 still needed.
 4. Open the shift map and the advanced simulator. Confirm the simulator's practice banner and the return link. Check text mode on a small phone and disable map tiles once to confirm the dispatch controls still work.
 5. Submit only the clean web address from the event deployment. It ordinarily looks like `https://<project-id>.serverpod.space/`. Strip the room fragment and any query parameters. Leave out API, Insights, repository, console and simulator links.
 

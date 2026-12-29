@@ -175,7 +175,7 @@ void applyCommand(Json s, Json cmd, int now) {
         orElse: () => throw const Rejected('unknown_bundle',400));
     if (op == 'claim' && b['stage'] != 'open') throw const Rejected('already_claimed');
     if (stale) throw const Rejected('refresh');
-    plan(s);
+    final before = plan(s);
     if (op == 'claim') {
       if (b['site'] == -1) throw const Rejected('no_need');
       b['owner'] = owner;
@@ -191,6 +191,7 @@ void applyCommand(Json s, Json cmd, int now) {
         if (received is! int || received < 0 || received > bundleSize) {
           throw const Rejected('invalid_receipt', 400);
         }
+        b['gapBefore'] = before['short'];
         b['stage'] = 'delivered';
         b['received'] = info['value'] = received;
         b['receivedAt'] = now;
@@ -205,6 +206,9 @@ void applyCommand(Json s, Json cmd, int now) {
   if (op == 'headcount' || op == 'donate' || op == 'weather' || op == 'deliver') {
     final after = plan(s);
     info['short'] = after['short'];
+    if (op == 'deliver') {
+      bundles(s).firstWhere((b) => b['id'] == cmd['bundle'])['gapAfter'] = after['short'];
+    }
   }
   record(s, op as String, now, info);
   receipts[key] = fingerprint;

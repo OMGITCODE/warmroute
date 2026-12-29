@@ -7,6 +7,10 @@
 
 ### CodeStorm edition
 
+[Open the live dispatch](https://warmroute.serverpod.space/) · [60-second demo](docs/CODESTORM.md)
+
+Try **Race two volunteers**, then **Pick up**. Set the shelter receipt to **3 / 5**. The gap grows from 32 to 34. Refresh to confirm the count persists. Use **Compare plans** to see what changes when one shelter is filled first. The numbers are from a fictional shift.
+
 The entry page runs on **Serverpod 4.2 and PostgreSQL**. Choose English or Hindi, change the forecast, compare travel distances, then try to claim the same bundle from two phones. Each visit starts a separate fictional shift. Share the QR code to work together.
 
 - [Build, check and deploy through the CodeStorm link](docs/SERVERPOD.md)

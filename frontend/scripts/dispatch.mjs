@@ -41,7 +41,7 @@ try {
   const a = await open(base,1340);
   console.log('Desktop loaded');
   await check(a);
-  await review(a,'entry');
+
   await a.click('[data-do=compare]');
   assert.equal(await a.$$eval('.reference',rows=>rows.length),3);
   await a.click('[data-do=compare]');
@@ -57,19 +57,28 @@ try {
   await phone.waitForSelector('html[lang="hi"]');
   console.log('Phone loaded');
   await review(phone,'mobile');
+  console.log('Loaded fonts',await phone.evaluate(()=>Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family)));
   await check(phone);
   await phone.type('#count','251');
   assert.ok(await phone.$eval('[data-do=count]',el=>el.disabled));
-  await phone.click('#count',{clickCount:3});
+  await phone.focus('#count');
+  await phone.keyboard.down('Control');
+  await phone.keyboard.press('a');
+  await phone.keyboard.up('Control');
   await phone.keyboard.press('Backspace');
   await phone.type('#count','50');
+  assert.equal(await phone.$eval('#count',el=>el.value),'50');
+  await phone.waitForSelector('[data-do=count]:enabled');
   await phone.click('[data-do=count]');
   await phone.waitForFunction(()=>document.querySelector('.score b').textContent==='42');
+  await phone.waitForFunction(()=>document.querySelector('#count').value==='');
   await phone.type('#count','40');
+  await phone.waitForSelector('[data-do=count]:enabled');
   await phone.click('[data-do=count]');
   await phone.waitForFunction(()=>document.querySelector('.score b').textContent==='32');
   await a.bringToFront();
   await a.waitForFunction(()=>document.querySelector('.version').textContent.includes('v2'));
+  console.log('Headcount changes synchronized');
   await a.click('[data-do=route]');
   await phone.bringToFront();
   await phone.waitForSelector('[data-do=route][aria-pressed=true]');
@@ -80,6 +89,7 @@ try {
   await phone.click('[data-do=donate]');
   await a.bringToFront();
   await a.waitForFunction(()=>document.querySelector('.score b').textContent==='89');
+  console.log('Cold snap and donation synchronized');
   await a.click('[data-do=race]');
   await a.waitForFunction(()=>document.querySelector('.notice').textContent.includes('blocked'));
   await phone.bringToFront();
@@ -106,6 +116,8 @@ try {
   await a.waitForFunction(()=>document.querySelector('.score div:last-child b').textContent==='8');
   await a.waitForFunction(()=>document.querySelector('.score b').textContent==='91');
   assert.match(await a.$eval('.exception',el=>el.textContent),/^2 /);
+  assert.match(await a.$eval('.delta',el=>el.textContent),/89 → 91/);
+  assert.equal(await a.$$eval('button.incomplete',buttons=>buttons.length),1);
   await check(a);
   await phone.bringToFront();
   await phone.waitForFunction(()=>document.querySelector('.score div:last-child b').textContent==='8');
@@ -123,4 +135,9 @@ try {
   assert.equal(await a.$eval('a[href*="shift="]', el=>el.href),share);
   assert.deepEqual(errors,[]);
   console.log('PASS: desktop EN and 360px Hindi, axe, cross-screen updates, one winner, delivery, reload, simulator link.');
+} catch (e) {
+  for(const page of await browser.pages()) {
+    if (page.url().startsWith(base)) console.log('State at failure',JSON.stringify(await page.evaluate(()=>['#count','.score','.notice','.ticket','.summary','.warning','.version'].map(sel=>{const el=document.querySelector(sel);return el?.value??el?.innerText;}))));
+  }
+  throw e;
 } finally { await browser.close(); }

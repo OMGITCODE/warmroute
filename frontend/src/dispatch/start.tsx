@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { Qr } from '../components/Qr';
 import { request, token, type Change, type Command } from './client';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/noto-sans-devanagari';
 import '@fontsource/archivo-black/400.css';
 import './dispatch.css';
 
@@ -27,6 +28,7 @@ function Dispatch() {
   const [busy,setBusy] = useState(false);
   const [share,setShare] = useState(false);
   const [message,setMessage] = useState('');
+  const [reportSite,setReportSite] = useState<number>();
   const [selected,setSelected] = useState('');
   const trn = (en:string, hindi:string) => hi ? hindi : en;
   const names = hi ? ['स्टेशन रोड','कोकर','लालपुर'] : ['Station Road','Kokar','Lalpur'];
@@ -61,6 +63,7 @@ function Dispatch() {
   async function act(cmd:Command, race=false) {
     if (!s || locked) return;
     setBusy(true);
+    setReportSite(cmd.site);
     setMessage('');
     setRaceMs(0);
     const started = performance.now();
@@ -135,7 +138,14 @@ function Dispatch() {
       </div>
     </aside>}
     <main>
-      {!online && <div role="status" className="warning">{connection==='connecting' ? trn('Opening your shift…','योजना खुल रही है…') : connection==='expired' ? trn('This shift expired. Start a new night.','समय समाप्त। नई रात शुरू करें।') : trn('Connection lost. Updates paused while we reconnect.','कनेक्शन टूटा। फिर से जुड़ रहे हैं।')}{connection==='offline' && <button onClick={refresh}>{trn('Try again','फिर प्रयास करें')}</button>}</div>}
+      {!s && connection==='connecting' && <div className="lead welcome" role="status">
+        <div className="story">
+          <div className="kicker">{trn('Ranchi  /  Winter relief demo','रांची  /  शीत राहत अभ्यास')}</div>
+          <h1>{trn('One city.','एक शहर।')}<br/><em>{trn('Three shelters.','तीन आश्रय।')}</em></h1>
+          <p>{trn('Opening the shared plan on Serverpod…','Serverpod से योजना आ रही है…')}</p>
+        </div>
+      </div>}
+      {!online && (s || connection!=='connecting') && <div role="status" className="warning">{connection==='connecting' ? trn('Opening your shift…','योजना खुल रही है…') : connection==='expired' ? trn('This shift expired. Start a new night.','समय समाप्त। नई रात शुरू करें।') : trn('Connection lost. Updates paused while we reconnect.','कनेक्शन टूटा। फिर से जुड़ रहे हैं।')}{connection==='offline' && <button onClick={refresh}>{trn('Try again','फिर प्रयास करें')}</button>}</div>}
       {s && active && <>
         <div className="lead">
           <div className="story">
@@ -203,6 +213,7 @@ function Dispatch() {
               {active.stage==='delivered'?<div className="receipt" data-do="receipt">
                 <b>{active.received??s.size}/{s.size} {trn('received','मिले')}</b>
                 <span>{active.owner}{active.receivedAt?' · '+clock(active.receivedAt)+' IST':''}</span>
+                {active.gapBefore!=null && active.gapAfter!=null && <strong className="delta">{trn('Citywide shortage at handoff','वितरण के समय कुल कमी')} · {active.gapBefore} → {active.gapAfter}</strong>}
                 {(active.received??s.size)<s.size && <span>{s.size-(active.received??s.size)} {trn('unaccounted for. The plan has been recalculated.','का हिसाब बाकी है। योजना फिर से बनी है।')}</span>}
               </div>:<div className="controls">
                 {onHold ? <strong className="driver">{active.owner}</strong> : <select aria-label={trn('Demo volunteer','स्वयंसेवक')} value={owner} disabled={busy} onChange={e=>setOwner(e.target.value)}>{s.volunteers.map(n=><option key={n}>{n}</option>)}</select>}
@@ -215,8 +226,9 @@ function Dispatch() {
                 }}>{next==='claim'?trn('Reserve','आरक्षित करें'):next==='pickup'?trn('Pick up','उठाएँ'):trn('Confirm receipt','रसीद दर्ज करें')}</button>
                 {active.stage==='claimed' && <button disabled={locked} onClick={()=>act({op:'release',bundle:active.id,owner:active.owner})}>{trn('Release','छोड़ें')}</button>}
               </div>}
+              {active.stage==='moving' && <small className="try">{trn('Try 3 / 5 to see what happens when two blankets go missing.','दो कंबल कम पहुँचने का असर देखने के लिए 3 / 5 चुनें।')}</small>}
             </div>
-            <div role="status" className={'notice'+(raceMs?' won':'')}>{busy?trn('Checking with Serverpod…','जाँच जारी है…'):message || trn('Two volunteers, one bundle. Try the race below.','दो स्वयंसेवक, एक बंडल। नीचे रेस आज़माएँ।')}
+            <div role="status" className={'notice'+(raceMs?' won':'')}>{busy?trn('Checking with Serverpod…','जाँच जारी है…'):message || (active.stage==='open'&&target?trn('Two volunteers, one bundle. Try the race below.','दो स्वयंसेवक, एक बंडल। नीचे रेस आज़माएँ।'):trn('Select a bundle to see its status.','जानकारी के लिए बंडल चुनें।'))}
               {raceMs>0 && <small>{trn('Two replies in ','दो जवाब मिले ')}{raceMs} ms</small>}
             </div>
             <div className="bundles">{s.bundles.map(b=><button key={b.id} className={b.stage+(b.stage==='delivered'&&(b.received??s.size)<s.size?' incomplete':'')} aria-pressed={active.id===b.id} disabled={busy} onClick={()=>{
@@ -241,6 +253,7 @@ function Dispatch() {
               <button className="ink" disabled={locked||noDonation} data-do="donate" onClick={()=>act({op:'donate',site,value:+amount})}>{trn('Add donation','दान जोड़ें')}</button></div>
             </div>
           </div>
+          {reportSite===site && message && <p>{message}</p>}
           <p className="summary" role="status">{names[site]} · {s.actual[site]} {trn('received','मिले')} · {s.planned[site]} {trn('planned','योजना')} · {Math.max(0,s.need[site]-s.planned[site])} {trn('still needed','और चाहिए')} · {trn('Total gap','कुल कमी')} {s.short}</p>
         </section>
         <section className="trips" aria-labelledby="trip-heading">
@@ -281,11 +294,11 @@ function Dispatch() {
           {s.history.slice(0,6).map(e=><div key={e.version}><time>{clock(e.at)} IST</time> {describe(e)}{e.short!=null && <small>{trn('Gap','कमी')} · {e.short}</small>}</div>)}
         </section>
       </>}
-      <footer><div><strong>{trn('Explore the full simulator','पूरा सिम्युलेटर खोलें')}</strong>
+      {(s || connection==='offline') && <footer><div><strong>{trn('Explore the full simulator','पूरा सिम्युलेटर खोलें')}</strong>
         <p>{trn('Separate browser data for the 3D map, offline mode and advanced planning.','3D नक्शा, ऑफ़लाइन मोड और उन्नत योजना के लिए अलग ब्राउज़र डेटा।')}</p></div>
         <a href="/?lab=1#/coordinator">{trn('Open city map','नक्शा खोलें')} ↗</a>
         <a href="/?lab=1#/">{trn('All features','सभी सुविधाएँ')} ↗</a>
-      </footer>
+      </footer>}
     </main>
   </div>;
 }

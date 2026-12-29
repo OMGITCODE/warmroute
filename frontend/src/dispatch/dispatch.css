@@ -1,6 +1,6 @@
 * { box-sizing:border-box }
 :root { --ink:#112e3d; --muted:#49606c; --line:#dae2e3; --warm:#ffbd67; --teal:#016c5e; --blue:#4076b5 }
-body { margin:0; color:var(--ink); background:#f4f6f5; font:16px/1.45 'Inter Variable',system-ui,sans-serif }
+body { margin:0; color:var(--ink); background:#f4f6f5; font:16px/1.45 'Inter Variable','Noto Sans Devanagari Variable','Noto Sans Devanagari',system-ui,sans-serif }
 .wr { max-width:1272px; margin:auto; padding:0 36px 34px; font-variant-numeric:tabular-nums }
 .wr header,.heading,.share,footer,.controls,.brand,.kicker,.log div,.sync,.legend,.steps,.receipt { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
 .wr header,.heading,footer,.steps { justify-content:space-between }
@@ -182,3 +182,6 @@ body { margin:0; color:var(--ink); background:#f4f6f5; font:16px/1.45 'Inter Var
 .pin-shelter span { background: var(--navy); color: #fff; border-radius: 99px; padding: 1px 5px; }
 
 .wr .bundles .incomplete{background:#fff1d9;color:#7c3913}
+.receipt .delta { flex-basis:100%; font-size:16px; margin:4px 0 }
+.ticket .try { display:block; margin-top:12px }
+.lead.welcome { border-radius:22px; grid-template-columns:1fr; padding-bottom:20px }

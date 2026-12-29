@@ -1,5 +1,5 @@
 export type Bundle = {
-  id: string; source: string; point: number; site: number; owner?: string; until?: number; received?: number; receivedAt?: number;
+  id: string; source: string; point: number; site: number; owner?: string; until?: number; received?: number; receivedAt?: number; gapBefore?: number; gapAfter?: number;
   stage: 'open' | 'claimed' | 'moving' | 'delivered';
 };
 export type Change = {previous?: number; short?: number; version: number; action: string; at: number; owner?: string; site?: number; bundle?: string; value?: number | boolean};
