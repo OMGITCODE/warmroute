@@ -29,10 +29,10 @@
   --amber: #8a5200;
   --amber-soft: #fcefd5;
   --radius: 16px;
-  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --display: 'Archivo Black', 'Arial Black', Impact, system-ui, sans-serif;
+  --mono: 'JetBrains Mono', 'Noto Sans Devanagari Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --display: 'Archivo Black', 'Arial Black', Impact, 'Noto Sans Devanagari Variable', system-ui, sans-serif;
   --snowcap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='16' shape-rendering='crispEdges'%3E%3Cg fill='%23b9cfe9'%3E%3Crect x='3' y='12' width='24' height='3'/%3E%3Crect x='63' y='12' width='36' height='3'/%3E%3Crect x='119' y='12' width='16' height='3'/%3E%3C/g%3E%3Cg fill='white'%3E%3Crect x='4' y='8' width='22' height='5'/%3E%3Crect x='8' y='5' width='12' height='3'/%3E%3Crect x='34' y='10' width='8' height='4'/%3E%3Crect x='50' y='11' width='4' height='3'/%3E%3Crect x='64' y='6' width='34' height='7'/%3E%3Crect x='70' y='3' width='22' height='3'/%3E%3Crect x='76' y='1' width='10' height='2'/%3E%3Crect x='108' y='10' width='6' height='4'/%3E%3Crect x='120' y='8' width='14' height='5'/%3E%3Crect x='124' y='6' width='6' height='2'/%3E%3Crect x='144' y='10' width='10' height='4'/%3E%3C/g%3E%3C/svg%3E");
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter Variable', Inter, 'Noto Sans Devanagari Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--sky2);
   font-size: 15px;
@@ -375,7 +375,7 @@ code { font-family: var(--mono); font-size: 0.84em; background: rgba(15, 26, 51,
 
 /* ---------- Language toggle ---------- */
 .lang-toggle { font-weight: 600; min-width: 64px; }
-html[lang='hi'] body { font-family: 'Noto Sans Devanagari', 'Kohinoor Devanagari', system-ui, sans-serif; }
+html[lang='hi'] body { font-family: 'Noto Sans Devanagari Variable', 'Noto Sans Devanagari', 'Kohinoor Devanagari', system-ui, sans-serif; }
 
 /* ---------- Offline queue ---------- */
 .offline-banner { background: var(--amber-soft); border-color: #eccb8c; color: #6b4300; }

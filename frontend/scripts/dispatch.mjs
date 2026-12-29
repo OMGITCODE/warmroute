@@ -9,12 +9,6 @@ const browser = await puppeteer.launch({
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const base = 'http://127.0.0.1:8082/';
 const errors = [];
-async function review(page, name) {
-  if (!process.env.VISUAL_REVIEW) return;
-  await page.evaluate(()=>document.fonts.ready);
-  const image=await page.screenshot({type:'jpeg',quality:74,encoding:'base64'});
-  for (const chunk of image.match(/.{1,5000}/g)) console.log('VIEW '+name+' '+chunk);
-}
 async function open(url, width) {
   const context = await browser.createBrowserContext();
   const p = await context.newPage();
@@ -56,8 +50,8 @@ try {
   await phone.click('button[lang="hi"]');
   await phone.waitForSelector('html[lang="hi"]');
   console.log('Phone loaded');
-  await review(phone,'mobile');
-  console.log('Loaded fonts',await phone.evaluate(()=>Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family)));
+  await phone.evaluate(()=>document.fonts.ready);
+  assert.ok(await phone.evaluate(()=>Array.from(document.fonts).some(f=>f.family.includes('Devanagari') && f.status==='loaded')), 'Hindi font did not load');
   await check(phone);
   await phone.type('#count','251');
   assert.ok(await phone.$eval('[data-do=count]',el=>el.disabled));
@@ -126,6 +120,13 @@ try {
   await check(phone);
   console.log('PASS: partial receipt, accurate gap, second device, headcounts, QR, comparison, reload.');
   await a.bringToFront();
+  await a.setOfflineMode(true);
+  await a.waitForSelector('.warning');
+  assert.ok(await a.$eval('[data-do=weather]',el=>el.disabled));
+  await a.setOfflineMode(false);
+  await a.waitForSelector('[data-do=weather]:enabled');
+  assert.equal(await a.$eval('.score b',el=>el.textContent),'91');
+  console.log('PASS: disconnected writes paused and shift restored on reconnect.');
   await a.click('[data-do=map]');
   await a.waitForSelector('.liveMap .pin-shelter');
   assert.equal(await a.$$eval('.liveMap .pin-shelter',pins=>pins.length),3);

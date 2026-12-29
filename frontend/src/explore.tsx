@@ -6,6 +6,7 @@ import '@fontsource/archivo-black/400.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/noto-sans-devanagari';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(
