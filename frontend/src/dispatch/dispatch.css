@@ -180,3 +180,5 @@ body { margin:0; color:var(--ink); background:#f4f6f5; font:16px/1.45 'Inter Var
 .pin-vol { width: 22px; height: 22px; background: #fff; color: var(--navy); font-size: 0.68rem; box-shadow: 0 0 0 2px var(--navy); }
 .pin-vol.busy { background: var(--warm); color: #fff; }
 .pin-shelter span { background: var(--navy); color: #fff; border-radius: 99px; padding: 1px 5px; }
+
+.wr .bundles .incomplete{background:#fff1d9;color:#7c3913}

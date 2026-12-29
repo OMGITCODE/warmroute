@@ -11,7 +11,7 @@ function project(s:Night): State {
   const status = {open:'available',claimed:'claimed',moving:'in_transit',delivered:'delivered'} as const;
   const shelters = city.shelters.map((site,i)=>({...site,receivedExternal:{blanket:s.other[i],jacket:0}}));
   const bundles = s.bundles.map(b=>({
-    id:b.id, version:s.version, item:'blanket' as const, quantity:s.size, status:status[b.stage],
+    id:b.id, version:s.version, item:'blanket' as const, quantity:b.stage==='delivered'?(b.received??s.size):s.size, status:status[b.stage],
     shelterId:shelters[b.site]?.id, pointId:city.points[b.point].id,
     volunteerId:city.volunteers.find(v=>v.name===b.owner)?.id,
   }));

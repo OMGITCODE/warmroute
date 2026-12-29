@@ -206,7 +206,7 @@ function Dispatch() {
                 {(active.received??s.size)<s.size && <span>{s.size-(active.received??s.size)} {trn('unaccounted for. The plan has been recalculated.','का हिसाब बाकी है। योजना फिर से बनी है।')}</span>}
               </div>:<div className="controls">
                 {onHold ? <strong className="driver">{active.owner}</strong> : <select aria-label={trn('Demo volunteer','स्वयंसेवक')} value={owner} disabled={busy} onChange={e=>setOwner(e.target.value)}>{s.volunteers.map(n=><option key={n}>{n}</option>)}</select>}
-                {active.stage==='moving' && <select aria-label={trn('Blankets received','मिले कंबल')} data-do="amount" value={arrival} disabled={locked} onChange={e=>setArrival(e.target.value)}>
+                {active.stage==='moving' && <select aria-label={trn('Blankets received','मिले कंबल')} data-do="amount" value={arrival} disabled={locked} onChange={e=>{setSelected(active.id);setArrival(e.target.value);}}>
                   {[5,4,3,2,1,0].map(q=><option key={q} value={q}>{q} / 5</option>)}
                 </select>}
                 <button className="ink" disabled={locked||active.site<0} data-do={next} onClick={()=>{
@@ -219,9 +219,9 @@ function Dispatch() {
             <div role="status" className={'notice'+(raceMs?' won':'')}>{busy?trn('Checking with Serverpod…','जाँच जारी है…'):message || trn('Two volunteers, one bundle. Try the race below.','दो स्वयंसेवक, एक बंडल। नीचे रेस आज़माएँ।')}
               {raceMs>0 && <small>{trn('Two replies in ','दो जवाब मिले ')}{raceMs} ms</small>}
             </div>
-            <div className="bundles">{s.bundles.map(b=><button key={b.id} className={b.stage} aria-pressed={active.id===b.id} disabled={busy} onClick={()=>{
+            <div className="bundles">{s.bundles.map(b=><button key={b.id} className={b.stage+(b.stage==='delivered'&&(b.received??s.size)<s.size?' incomplete':'')} aria-pressed={active.id===b.id} disabled={busy} onClick={()=>{
               setSelected(b.id);setArrival('5');setMessage('');setRaceMs(0);
-            }}>{b.id}<small>{b.stage==='delivered'?(b.received??s.size)+'/'+s.size+' ✓':b.owner ?? names[b.site] ?? trn('Spare','शेष')}</small></button>)}</div>
+            }}>{b.id}<small>{b.stage==='delivered'?(b.received??s.size)+'/'+s.size+((b.received??s.size)<s.size?' !':' ✓'):b.owner ?? names[b.site] ?? trn('Spare','शेष')}</small></button>)}</div>
             <button data-do="race" className="race" disabled={locked||!target} onClick={race}>{target?trn('Race Riya and Aman for ','रिया और अमन की रेस • ')+target.id:trn('No open pickups','कोई खुला पिकअप नहीं')} ↗</button>
           </section>
         </div>
@@ -241,7 +241,7 @@ function Dispatch() {
               <button className="ink" disabled={locked||noDonation} data-do="donate" onClick={()=>act({op:'donate',site,value:+amount})}>{trn('Add donation','दान जोड़ें')}</button></div>
             </div>
           </div>
-          <p className="summary" role="status">{names[site]} · {s.actual[site]} {trn('received','मिले')} · {s.planned[site]} {trn('planned','योजना')} · {Math.max(0,s.need[site]-s.planned[site])} {trn('still needed','और चाहिए')}</p>
+          <p className="summary" role="status">{names[site]} · {s.actual[site]} {trn('received','मिले')} · {s.planned[site]} {trn('planned','योजना')} · {Math.max(0,s.need[site]-s.planned[site])} {trn('still needed','और चाहिए')} · {trn('Total gap','कुल कमी')} {s.short}</p>
         </section>
         <section className="trips" aria-labelledby="trip-heading">
           <div className="heading">

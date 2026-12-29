@@ -22,6 +22,7 @@ async function open(url, width) {
   p.on('pageerror', err => {errors.push(err.message); console.log('Browser:',err.message);});
   p.on('response', r => {if (r.url().endsWith('/dispatch') && r.status()!==200) console.log('Dispatch HTTP',r.status());});
   await p.setViewport({width,height:890});
+  await p.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   await p.goto(url,{waitUntil:'domcontentloaded'});
   await p.waitForSelector('[data-do=weather]:enabled');
   return p;
@@ -42,7 +43,7 @@ try {
   await check(a);
   await review(a,'entry');
   await a.click('[data-do=compare]');
-  assert.equal(await a.$eval('.reference',rows=>rows.length),3);
+  assert.equal(await a.$$eval('.reference',rows=>rows.length),3);
   await a.click('[data-do=compare]');
   await a.click('[data-do=share]');
   await a.waitForSelector('img.qr');
@@ -55,8 +56,8 @@ try {
   await phone.click('button[lang="hi"]');
   await phone.waitForSelector('html[lang="hi"]');
   console.log('Phone loaded');
-  await check(phone);
   await review(phone,'mobile');
+  await check(phone);
   await phone.type('#count','251');
   assert.ok(await phone.$eval('[data-do=count]',el=>el.disabled));
   await phone.click('#count',{clickCount:3});
