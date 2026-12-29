@@ -10,6 +10,9 @@ const project = join(root, 'warmroute');
 const server = join(project, 'warmroute_server');
 const frontend = join(here, '..', 'frontend');
 const args = new Set(process.argv.slice(2));
+if ([...args].filter(a=>['--launch','--deploy','--start'].includes(a)).length>1 ||
+    (args.has('--backend-only') && args.size>1)) throw Error('Choose one mode');
+const cloud = join(server,'.scloudignore');
 function run(cwd, tool, words, env = {}) {
   console.log('>', tool, ...words);
   const result = spawnSync(tool, words, {
@@ -42,10 +45,18 @@ run(server, 'dart', ['analyze','--no-fatal-warnings','lib','test/dispatch_test.d
 run(server, 'dart', ['test','test/dispatch_test.dart']);
 if (!args.has('--backend-only')) {
   run(frontend, 'npm', ['ci']);
-  run(frontend, 'npm', ['run','build'], { VITE_SERVERPOD:'1', VITE_API_URL:'', VITE_WS_URL:'', VITE_CELLS:'{}' });
-  cpSync(join(frontend,'dist'), join(server,'web','app'), {recursive:true});
+  run(frontend, 'npm', ['run','build'], { VITE_SERVERPOD:'1', VITE_API_URL:'', VITE_WS_URL:'', VITE_CELLS:'{}', VITE_LOCATION_API_KEY:'' });
+  // The stock template ignores web/app (Flutter). Use our own React directory.
+  const site = join(server,'web','warmroute');
+  cpSync(join(frontend,'dist'), site, {recursive:true});
+  const inclusion = '!web/warmroute/**';
+  const previous = existsSync(cloud) ? readFileSync(cloud, 'utf8') : '';
+  if (!previous.includes(inclusion)) {
+    writeFileSync(cloud, previous + '\n!web/\n!web/warmroute/\n' + inclusion + '\nconfig/passwords.yaml\n.serverpod/\n');
+  }
 }
 console.log('Workspace ready:', server);
+if (args.has('--inspect')) pod('cloud','deploy','--wet-run','--show-files');
 if (args.has('--start')) pod('start','--no-tui');
 if (args.has('--launch')) pod('cloud','launch');
 if (args.has('--deploy')) pod('cloud','deploy');

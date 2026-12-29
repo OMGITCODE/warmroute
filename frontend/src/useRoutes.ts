@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { RouteInfo, State } from '../../shared/contract';
 import { api } from './api';
+import { legKey } from './legKey';
+export { legKey } from './legKey';
 
 /*
  * Road routes for every pick-up point → shelter leg in the plan, from Amazon Location
@@ -10,7 +12,7 @@ import { api } from './api';
 
 const cache = new Map<string, RouteInfo>();
 const pending = new Set<string>();
-export const legKey = (pointId: string, shelterId: string) => `${pointId}|${shelterId}`;
+
 
 export function useRoutes(state: State | null) {
   const [version, setVersion] = useState(0);

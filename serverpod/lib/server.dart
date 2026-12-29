@@ -7,7 +7,7 @@ Future<void> run(List<String> args) async {
   final pod = Serverpod(args);
   pod.webServer.addRoute(DispatchRoute(), '/dispatch');
   pod.webServer.addRoute(
-    SpaRoute(Directory('web/app'), fallback: File('web/app/index.html')),
+    SpaRoute(Directory('web/warmroute'), fallback: File('web/warmroute/index.html')),
   );
   await pod.start();
 }

@@ -24,7 +24,7 @@ class DispatchRoute extends Route {
       }
       final room = cmd['room'] as String;
       final op = cmd['op'];
-      if (!const ['open','read','weather','donate','claim','pickup','deliver','release'].contains(op)) {
+      if (!const ['open','read','route','weather','donate','claim','pickup','deliver','release'].contains(op)) {
         throw const Rejected('invalid_operation',400);
       }
       final code = QueryParameters.named({'code': room});

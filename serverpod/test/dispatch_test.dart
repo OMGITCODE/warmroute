@@ -54,4 +54,23 @@ void main() {
     expect(bundles(s).first['stage'],'open');
     expect(bundles(s).first['site'],isNot(2));
   });
+
+  test('distance optimisation preserves each quota, claims and spare bundles', () {
+    for (final amount in [0,5,10,20,40,50]) {
+      final s = newNight();
+      applyCommand(s,command('claim',0),0);
+      s['other'][0] = amount;
+      final before = view(s,1);
+      final counts = [for (final site in [-1,0,1,2]) bundles(s).where((b)=>b['site']==site).length];
+      applyCommand(s, {...command('route',1,key:1),'value':true}, 2);
+      final after = view(s,2);
+      expect(after['planned'],before['planned']);
+      expect(after['bestKm'],lessThanOrEqualTo((after['originalKm'] as double)+1e-8));
+      expect(bundles(s).first['site'],2);
+      expect(counts, [for (final site in [-1,0,1,2]) bundles(s).where((b)=>b['site']==site).length]);
+    }
+    final first = view(newNight(),0);
+    expect(first['originalKm'],closeTo(64.5488,0.001));
+    expect(first['bestKm'],closeTo(50.5038,0.001));
+  });
 }

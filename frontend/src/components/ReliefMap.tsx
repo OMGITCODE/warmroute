@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { RouteInfo, State } from '../../../shared/contract';
-import { legKey } from '../useRoutes';
+import { legKey } from '../legKey';
 import { coverageColor, shelterCoverage } from '../format';
 
 interface Props {
@@ -33,7 +33,7 @@ export function ReliefMap({ state, highlightShelterId, onSelectShelter, routes }
     // OpenStreetMap tiles, tinted icy blue with CSS (.leaflet-tile-pane). Road routes come from Amazon Location Service.
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => {

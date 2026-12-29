@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Qr } from '../components/Qr';
 import { request, token, type Change, type Command, type Night } from './client';
@@ -6,10 +6,13 @@ import '@fontsource-variable/inter';
 import '@fontsource/archivo-black/400.css';
 import './dispatch.css';
 
+const ShiftMap = lazy(()=>import('./ShiftMap'));
+
 function Dispatch() {
+  const [map,setMap] = useState(false);
   const [night, setNight] = useState<Night>();
   const newest = useRef(-1);
-  const [hi,setHi] = useState(false);
+  const [hi,setHi] = useState(()=>{try {return localStorage.getItem('warmroute.lang')==='hi';} catch {return false;}});
   const [site,setSite] = useState(0);
   const [owner,setOwner] = useState('Riya');
   const [busy,setBusy] = useState(false);
@@ -24,6 +27,7 @@ function Dispatch() {
     const dest = names[e.site ?? 0];
     switch(e.action) {
       case 'donate': return trn(dest+' received '+e.value+' blankets',dest+' को '+e.value+' कंबल मिले');
+      case 'route': return e.value ? trn('Shorter trips enabled','छोटी यात्राएँ चालू') : trn('Original trips restored','मूल यात्राएँ बहाल');
       case 'weather': return trn('Forecast changed','तापमान बदला')+' · '+e.value+'°C';
       case 'claim': return who+trn(' reserved for ',' आरक्षित • ')+dest;
       case 'pickup': return who+trn(' on the way to ',' रवाना • ')+dest;
@@ -34,22 +38,25 @@ function Dispatch() {
   };
 
   function accept(s?:Night) {
-    if (s && s.version >= newest.current) {
+    if (s && s.version > newest.current) {
       newest.current = s.version;
       setNight(s);
     }
   }
   useEffect(() => {
+    try {localStorage.setItem('warmroute.lang',hi ? 'hi':'en');} catch { /* Language still works for this page. */ }
     document.documentElement.lang = hi ? 'hi' : 'en';
     document.title = trn('WarmRoute · Ranchi dispatch','WarmRoute · रांची वितरण');
   }, [hi]);
   useEffect(() => {
     let mounted = true;
     let timeout: ReturnType<typeof setTimeout>;
+    let reading = false;
     async function load() {
-      if (!mounted) return;
+      if (!mounted || reading) return;
+      reading = true;
       try {
-        if (!document.hidden) {
+        if (!document.hidden || newest.current < 0) {
           const res = await request({op:newest.current < 0 ? 'open' : 'read'});
           if (!mounted) return;
           if (res.error === 'room_expired') {setConnection('expired'); return;}
@@ -58,10 +65,15 @@ function Dispatch() {
           setConnection('online');
         }
       } catch {if (mounted) setConnection('offline');}
+      reading = false;
       if (mounted) timeout = setTimeout(load,4000);
     }
+    function resume() {
+      if (!document.hidden) { clearTimeout(timeout); void load(); }
+    }
+    document.addEventListener('visibilitychange',resume);
     void load();
-    return () => { mounted = false; clearTimeout(timeout); };
+    return () => { mounted = false; clearTimeout(timeout); document.removeEventListener('visibilitychange',resume); };
   }, []);
 
   const s = night;
@@ -171,6 +183,39 @@ function Dispatch() {
             <div role="status" className="notice">{busy?trn('Checking with Serverpod…','जाँच जारी है…'):message || trn('Two requests go to the same database at once.','एक साथ दो अनुरोध भेजे जाते हैं।')}</div>
           </section>
         </div>
+        <section className="trips" aria-labelledby="trip-heading">
+          <div className="heading">
+            <div>
+              <h2 id="trip-heading">{trn('Same coverage, shorter trips','उतनी ही मदद, कम दूरी')}</h2>
+              <p>{trn('Compare open bundles only. Reserved pickups stay fixed. Distances are straight lines, not road directions.','केवल खुले बंडलों की तुलना। आरक्षित पिकअप नहीं बदलेंगे। दूरी सीधी रेखा में है।')}</p>
+            </div>
+            <button className="ink" data-do="route" aria-pressed={s.shorter} disabled={locked} onClick={()=>act({op:'route',value:!s.shorter})}>
+              {s.shorter?trn('Restore original split','मूल योजना'):trn('Use shorter trips','दूरी कम करें')}
+            </button>
+          </div>
+          <button data-do="map" onClick={()=>setMap(!map)} aria-expanded={map}>
+            {map ? trn('Hide map','नक्शा बंद करें') : trn('Map this shift','वितरण का नक्शा')}
+          </button>
+          {map && <div className="liveMap">
+            <p>{trn('Squares show stock waiting for pickup. Tap a shelter to select it for a donation.','चौकोर निशान बचे हुए कंबल दिखाते हैं। दान के लिए आश्रय चुनें।')} · {names[site]}</p>
+            <Suspense fallback={<p>{trn('Loading map…','नक्शा खुल रहा है…')}</p>}><ShiftMap night={s} site={site} choose={setSite}/></Suspense>
+          </div>}
+          <div className="tripdata">
+            <div><strong>{s.originalKm.toFixed(1)} → {s.bestKm.toFixed(1)} km</strong>
+              <small>{trn('Original and shortest total for open bundles','खुले बंडलों की मूल और न्यूनतम कुल दूरी')}</small></div>
+            <div><strong>{Math.max(0,s.originalKm-s.bestKm).toFixed(1)} km</strong>
+              <small>{s.shorter?trn('Estimated reduction in this plan','अनुमानित कमी'):trn('Potential reduction','संभावित कमी')}</small></div>
+          </div>
+          <div className="routes">
+            {['BIT Mesra','Firayalal','Doranda'].map(origin=><div key={origin}><b>{origin}</b>
+              {names.map((name,i)=>{
+                const ids=s.bundles.filter(b=>b.source===origin && b.stage==='open' && b.site===i).map(b=>b.id);
+                return ids.length ? <div key={i}>→ {name} <small>{ids.join(' · ')}</small></div> : null;
+              })}
+              {!s.bundles.some(b=>b.source===origin && b.stage==='open' && b.site>=0) && <small>{trn('No open pickups','कोई पिकअप शेष नहीं')}</small>}
+            </div>)}
+          </div>
+        </section>
         <section className="log"><h2>{trn('Shift log','गतिविधि')}</h2>{!s.history.length && <p>{trn('Your first change will appear here.','पहला बदलाव यहाँ दिखेगा।')}</p>}
           {s.history.slice(0,5).map(e=><div key={e.version}><time>{new Date(e.at).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'})} IST</time> {describe(e)}</div>)}
         </section>

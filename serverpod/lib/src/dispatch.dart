@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'shorter_trips.dart' show shortest, distance;
+
 typedef Json = Map<String, dynamic>;
 const shelters = ['Station Road', 'Kokar', 'Lalpur'];
 const people = [40, 25, 12];
@@ -18,9 +20,11 @@ class Rejected implements Exception {
 Json newNight() => {
   'version': 0,
   'temperature': 8,
+  'shorter': false,
   'other': [0, 0, 0],
   'bundles': List.generate(stock, (i) => <String,dynamic>{
     'id': 'B${i + 1}', 'stage': 'open', 'site': -1,
+    'point': i < 4 ? 0 : i < 7 ? 1 : 2,
     'source': i < 4 ? 'BIT Mesra' : i < 7 ? 'Firayalal' : 'Doranda',
   }),
   'history': <dynamic>[],
@@ -60,9 +64,19 @@ Json plan(Json s) {
       }
     }
   }
+  final free = bundles(s).where((b) => b['stage']=='open').toList();
+  final origins = [for (final b in free) b['point'] as int];
+  final split = [for (final b in free) b['site'] as int];
+  final improved = shortest(origins, split);
+  var originalKm = 0.0;
+  for (var i=0; i<free.length; i++) {
+    originalKm += distance(origins[i], split[i]);
+    if (s['shorter']==true) free[i]['site'] = improved.stops[i];
+  }
   int lowest(List<int> counts) => List.generate(3,
       (i) => min(100, (counts[i] * 100 / need[i]).floor())).reduce(min);
   return {
+    'shorter': s['shorter'] == true, 'originalKm': originalKm, 'bestKm': improved.km,
     'need': need, 'actual': actual, 'planned': planned, 'baseline': naive,
     'floor': lowest(planned), 'baselineFloor': lowest(naive),
     'short': [for (var i = 0; i < 3; i++) max(0, need[i] - planned[i])].reduce((a,b) => a+b),
@@ -118,7 +132,11 @@ void applyCommand(Json s, Json cmd, int now) {
   }
   final info = <String,dynamic>{};
   final stale = cmd['version'] != s['version'];
-  if (op == 'weather') {
+  if (op == 'route') {
+    if (stale) throw const Rejected('refresh');
+    if (cmd['value'] is! bool) throw const Rejected('invalid_mode', 400);
+    s['shorter'] = info['value'] = cmd['value'];
+  } else if (op == 'weather') {
     if (stale) throw const Rejected('refresh');
     if (cmd['value'] is! int || ![3, 8].contains(cmd['value'])) {
       throw const Rejected('invalid_forecast', 400);
