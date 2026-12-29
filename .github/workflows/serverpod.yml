@@ -41,5 +41,5 @@ jobs:
           echo "Web entry served by Serverpod"
           cd "$GITHUB_WORKSPACE"
           CLAIMS=100 node serverpod/smoke.mjs
-          timeout 100s node frontend/scripts/dispatch.mjs
+          VISUAL_REVIEW=1 timeout 140s node frontend/scripts/dispatch.mjs
           if grep -Eq "Failed to apply database migrations|Failed to parse index definition" "$RUNNER_TEMP/serverpod.log"; then exit 1; fi
