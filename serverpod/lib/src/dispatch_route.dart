@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:serverpod/serverpod.dart';
@@ -6,6 +7,18 @@ import 'dispatch.dart';
 
 class DispatchRoute extends Route {
   DispatchRoute() : super(methods: {Method.post});
+
+  // A Starter project runs one podlet. Only wakeups are in memory. The
+  // authoritative snapshot always comes from Postgres, including after expiry.
+  final _listeners = <String,Set<Completer<void>>>{};
+  int _pending = 0;
+  void _notify(String room) {
+    final pending = _listeners.remove(room);
+    if (pending == null) return;
+    for (final listener in pending) {
+      listener.complete();
+    }
+  }
 
   Response reply(int code, Json data) => Response(code,
     body: Body.fromString(jsonEncode(data), mimeType: MimeType.json));
@@ -24,11 +37,49 @@ class DispatchRoute extends Route {
       }
       final room = cmd['room'] as String;
       final op = cmd['op'];
-      if (!const ['open','read','route','weather','donate','claim','pickup','deliver','release'].contains(op)) {
+      if (!const ['open','read','watch','route','weather','headcount','donate','claim','pickup','deliver','release'].contains(op)) {
         throw const Rejected('invalid_operation',400);
       }
       final code = QueryParameters.named({'code': room});
-      return await session.db.transaction((tx) async {
+      if (op == 'watch') {
+        final version = cmd['version'];
+        if (version is! int || version < 0) throw const Rejected('invalid_version', 400);
+        if (_pending >= 256 || (_listeners[room]?.length ?? 0) >= 24) {
+          return reply(429, {'error':'watch_limit'});
+        }
+        // Subscribe before reading so a commit during the read cannot be lost.
+        final wake = Completer<void>();
+        final listeners = _listeners.putIfAbsent(room, () => {});
+        listeners.add(wake);
+        _pending++;
+        try {
+          final rows = await session.db.unsafeQuery(
+            'SELECT payload FROM wr_dispatch_room WHERE code = @code AND expires > CURRENT_TIMESTAMP',
+            parameters: code);
+          if (rows.isEmpty) return reply(410, {'error':'room_expired'});
+          final snapshot = jsonDecode(rows.first[0] as String) as Json;
+          if (snapshot['version'] == version) {
+            final now = DateTime.now().millisecondsSinceEpoch;
+            var delay = 15000;
+            for (final b in bundles(snapshot)) {
+              if (b['stage'] == 'claimed') {
+                final left = (b['until'] as int) - now;
+                if (left < delay) delay = left;
+              }
+            }
+            // No transaction or row lock is held while the client waits.
+            if (delay > 0) {
+              await wake.future.timeout(Duration(milliseconds:delay), onTimeout: () {});
+            }
+          }
+        } finally {
+          _pending--;
+          listeners.remove(wake);
+          if (listeners.isEmpty && identical(_listeners[room], listeners)) _listeners.remove(room);
+        }
+      }
+      var changed = false;
+      final response = await session.db.transaction((tx) async {
         if (op == 'open') {
           // Expiry is enforced on reads too. Cleanup is bounded per new visit.
           await session.db.unsafeExecute(
@@ -50,7 +101,7 @@ class DispatchRoute extends Route {
         final before = state['version'];
         expireClaims(state, now);
         Rejected? issue;
-        if (op != 'open' && op != 'read') {
+        if (op != 'open' && op != 'read' && op != 'watch') {
           try {
             applyCommand(state, cmd, now);
           } on Rejected catch (e) {
@@ -58,7 +109,8 @@ class DispatchRoute extends Route {
           }
         }
         final data = view(state, now);
-        if (state['version'] != before) {
+        changed = state['version'] != before;
+        if (changed) {
           await session.db.unsafeExecute(
             'UPDATE wr_dispatch_room SET payload = @payload WHERE code = @code',
             parameters: QueryParameters.named({'code':room,'payload':jsonEncode(state)}),
@@ -67,6 +119,8 @@ class DispatchRoute extends Route {
         if (issue != null) return reply(issue.status, {'error':issue.code,'state':data});
         return reply(200, {'state':data});
       });
+      if (changed) _notify(room);
+      return response;
     } on FormatException {
       return reply(400, {'error':'invalid_json'});
     } on Rejected catch (e) {

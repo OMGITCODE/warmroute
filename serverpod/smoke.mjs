@@ -37,3 +37,24 @@ const after = (await send({op:'read'},200)).state;
 assert.deepEqual(after.actual,[0,0,5]);
 assert.equal((await send({op:'open',room:token()},200)).state.version,0);
 console.log('PASS: '+total+' requests, 1 accepted, '+(total-1)+' confirmed conflicts. Delivery counted once. Rooms isolated.');
+
+// Exercise the commit notification path on local Postgres, not a public load test.
+if (base.startsWith('http://127.0.0.1')) {
+  const id = token();
+  await send({room:id,op:'open'},200);
+  const waiting = send({room:id,op:'watch',version:0},200);
+  await new Promise(resolve=>setTimeout(resolve,180));
+  const at = Date.now();
+  const report = {room:id, op:'headcount',site:0,value:51,key:token(),version:0};
+  await send(report,200);
+  const update = (await waiting).state;
+  assert.equal(update.short,43);
+  assert.equal(update.version,1);
+  const elapsed=Date.now()-at;
+  assert.ok(elapsed<3500, 'watch did not wake promptly');
+  assert.equal((await send({room:id,op:'watch',version:0},200)).state.version,1);
+  await send({room:id,op:'watch',version:'1'},400);
+  await send({room:id,op:'donate',site:2,value:5,version:0,key:token()},409);
+  assert.equal((await send({op:'read'},200)).state.version,3);
+  console.log('PASS: waiting client saw a committed headcount change in '+elapsed+' ms on CI, stale writes rejected.');
+}
