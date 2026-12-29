@@ -33,7 +33,13 @@ if (!existsSync(join(server, 'config', 'development.yaml'))) {
 }
 cpSync(join(here, 'lib'), join(server, 'lib'), { recursive:true });
 cpSync(join(here, 'test'), join(server, 'test'), { recursive:true });
-run(server, 'dart', ['pub','get']);
+// 3.9 returns List<T?> for every array. Serverpod 4.2's schema analyser
+// expects List<String> and List<bool> when reading PostgreSQL indexes.
+if (!/^  postgres: ['"]?3\.8\.0['"]?\s*$/m.test(readFileSync(join(server,'pubspec.yaml'),'utf8'))) {
+  run(server,'dart',['pub','add','postgres:3.8.0']);
+} else {
+  run(server, 'dart', ['pub','get']);
+}
 pod('generate');
 const marker = join(root, 'dispatch-schema.txt');
 const schema = readFileSync(join(here,'lib','src','dispatch_room.spy.yaml'), 'utf8');

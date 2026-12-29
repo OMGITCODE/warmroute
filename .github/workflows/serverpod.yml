@@ -29,13 +29,15 @@ jobs:
           cd serverpod/runtime/warmroute/warmroute_server
           serverpod --no-analytics start --no-tui > "$RUNNER_TEMP/serverpod.log" 2>&1 &
           pid=$!
-          for i in {1..100}; do
+          for i in {1..60}; do
             if curl --max-time 5 -fsS http://127.0.0.1:8082/ > /dev/null 2>&1; then break; fi
             if ! kill -0 "$pid" 2>/dev/null; then break; fi
             sleep 2
           done
           trap 'if [ "$?" -ne 0 ]; then grep -Ei "error|exception|dispatch_route|lib/server.dart|postgresql.*failed" "$RUNNER_TEMP/serverpod.log" | tail -30; fi; kill "$pid" 2>/dev/null || true' EXIT
-          curl -fsS http://127.0.0.1:8082/ | grep -q WarmRoute
+          curl --max-time 8 -fsS http://127.0.0.1:8082/ | grep -q WarmRoute
+          echo "Web entry served by Serverpod"
           cd "$GITHUB_WORKSPACE"
           CLAIMS=100 node serverpod/smoke.mjs
-          timeout 145s node frontend/scripts/dispatch.mjs
+          timeout 100s node frontend/scripts/dispatch.mjs
+          if grep -Eq "Failed to apply database migrations|Failed to parse index definition" "$RUNNER_TEMP/serverpod.log"; then exit 1; fi

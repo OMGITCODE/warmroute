@@ -1,6 +1,6 @@
 # WarmRoute film: script and how to change it
 
-The film is `video/warmroute-film.mp4` (2:55, 1080p, 30 fps) with subtitles in `video/warmroute-film.srt`. The limit is 3:00.
+The film is [available with the original export](SOURCE.md) (2:55, 1080p, 30 fps) with subtitles in `video/warmroute-film.srt`. The limit is 3:00.
 
 **What is real.** Every app screen is the deployed site in Mumbai, driven by a script, with sample data and the real forecast. The recorder pauses while AWS answers, so waits look shorter than they are. The `race` scene uses a build with the retry fix, talking to the live API; the site itself does not have that fix yet, so its own "Fire 100" button mostly shows errors. In the `ask` scene, Claude really wrote the answers, from the app's own prompts and tools and through its number checks, but outside Amazon Bedrock and on our computer, because Bedrock is still locked on our account. The replies are kept in `video/claude-replies.json` and the scene says "Claude preview". Film it again from the live site once Bedrock answers (leave out `FILM_PREVIEW`). The `live` scene is a real recording of the AWS console, cut and cropped so that the account number is not in it. The `aws` and `cold` scenes are animations.
 

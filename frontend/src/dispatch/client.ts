@@ -5,7 +5,7 @@ export type Bundle = {
 export type Change = {version: number; action: string; at: number; owner?: string; site?: number; bundle?: string; value?: number | boolean};
 export type Night = {
   version: number; temperature: number; shorter: boolean; originalKm: number; bestKm: number; sites: string[]; volunteers: string[];
-  planned: number[]; baseline: number[]; actual: number[]; need: number[]; size: number;
+  other: number[]; planned: number[]; baseline: number[]; actual: number[]; need: number[]; size: number;
   short: number; floor: number; baselineFloor: number; bundles: Bundle[]; history: Change[];
 };
 

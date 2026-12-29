@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import puppeteer from 'puppeteer-core';
 const browser = await puppeteer.launch({
   executablePath:process.env.CHROME_PATH || '/usr/bin/google-chrome', headless:true,
+  protocolTimeout:30000,
   args:['--no-sandbox','--disable-dev-shm-usage']
 });
 const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
@@ -11,9 +12,11 @@ const errors = [];
 async function open(url, width) {
   const context = await browser.createBrowserContext();
   const p = await context.newPage();
-  p.on('pageerror', err => errors.push(err.message));
+  p.setDefaultTimeout(18000);
+  p.on('pageerror', err => {errors.push(err.message); console.log('Browser:',err.message);});
+  p.on('response', r => {if (r.url().endsWith('/dispatch') && r.status()!==200) console.log('Dispatch HTTP',r.status());});
   await p.setViewport({width,height:890});
-  await p.goto(url);
+  await p.goto(url,{waitUntil:'domcontentloaded'});
   await p.waitForSelector('[data-do=weather]:enabled');
   return p;
 }
@@ -29,6 +32,7 @@ async function check(page) {
 }
 try {
   const a = await open(base,1340);
+  console.log('Desktop loaded');
   await check(a);
   const share = a.url();
   assert.match(share, /#shift=[a-f0-9]{32}/);
@@ -36,6 +40,7 @@ try {
   await phone.bringToFront();
   await phone.click('button[lang="hi"]');
   await phone.waitForSelector('html[lang="hi"]');
+  console.log('Phone loaded');
   await check(phone);
   await a.bringToFront();
   await a.click('[data-do=route]');
@@ -60,7 +65,8 @@ try {
   await a.waitForSelector('[data-do=deliver]:enabled');
   await a.click('[data-do=deliver]');
   await a.waitForFunction(()=>document.querySelector('.score div:last-child b').textContent==='5');
-  await a.reload();
+  console.log('Delivery confirmed');
+  await a.reload({waitUntil:'domcontentloaded'});
   await a.waitForSelector('button.delivered');
   await a.click('[data-do=map]');
   await a.waitForSelector('.liveMap .pin-shelter');

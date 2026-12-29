@@ -1,5 +1,31 @@
 # WarmRoute
 
+[![Serverpod checks](https://github.com/OMGITCODE/warmroute/actions/workflows/serverpod.yml/badge.svg)](https://github.com/OMGITCODE/warmroute/actions/workflows/serverpod.yml)
+[![Extended app checks](https://github.com/OMGITCODE/warmroute/actions/workflows/ci.yml/badge.svg)](https://github.com/OMGITCODE/warmroute/actions/workflows/ci.yml)
+
+**How would you share 45 blankets across three shelters with 77 people?** WarmRoute lets two people try the same shift, see who still needs help and stop two volunteers travelling for the same pickup.
+
+### CodeStorm edition
+
+The entry page runs on **Serverpod 4.2 and PostgreSQL**. Choose English or Hindi, change the forecast, compare travel distances, then try to claim the same bundle from two phones. Each visit starts a separate fictional shift. Share the QR code to work together.
+
+- [Build, check and deploy through the CodeStorm link](docs/SERVERPOD.md)
+- [Architecture review, remaining work and demo plan](docs/CODESTORM.md)
+- [Source revision and media](docs/SOURCE.md)
+
+With Dart, Node 22 and the Serverpod CLI on your PATH, run these commands from the repository root.
+
+```sh
+dart pub global activate serverpod_cli 4.2.0
+node serverpod/prepare.mjs --start
+```
+
+Open [the local dispatch](http://localhost:8082/). For a new independent shift, open the root again. A link containing a shift code lets its holder edit that shift. Use fictional information only.
+
+The map on the dispatch page follows the shared PostgreSQL plan. **All features** opens the original extended simulator with separate browser storage, including a 3D city map, jacket stock and offline practice. Running the frontend by itself opens that simulator. The AWS setup below is another deployment option for the extended app.
+
+### Extended Winter Hacks edition
+
 **When winter relief is scarce, every blanket counts.**
 
 WarmRoute helps volunteer groups get donated blankets and jackets to the night shelters that need them most during a cold night. It decides which shelter each bundle should go to, stops two volunteers from claiming the same bundle, and re-plans automatically when something changes: a delivery from another group, a volunteer cancelling, or the temperature dropping.
