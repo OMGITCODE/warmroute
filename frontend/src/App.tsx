@@ -62,6 +62,14 @@ export function App() {
     <div className={`app ${story ? 'with-story' : ''} mode-${mode}`}>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>{t('Skip to the page')}</a>
       <Snow enabled={snow && !lowData} />
+      {import.meta.env.VITE_SERVERPOD === '1' && (
+        <div style={{padding: '9px 14px', textAlign:'center',background:'#101e37',color:'white',fontSize:14}}>
+          {lang === 'hi' ? 'अभ्यास • इस ब्राउज़र में अलग डेटा' : 'Practice mode • Separate data in this browser'} {' · '}
+          <a style={{color:'#ffbf73', fontWeight:700}} href={'/#shift=' + (sessionStorage.getItem('wr.shift') ?? '')}>
+            {lang === 'hi' ? 'लाइव वितरण पर लौटें' : 'Back to live dispatch'} ↗
+          </a>
+        </div>
+      )}
       <header className="topbar">
         <a href="#/" className="brand">
           <span className="logo" aria-hidden>

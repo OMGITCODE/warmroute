@@ -44,7 +44,7 @@ class DispatchRoute extends Route {
         final rows = await session.db.unsafeQuery(
           'SELECT payload FROM wr_dispatch_room WHERE code = @code AND expires > CURRENT_TIMESTAMP FOR UPDATE',
           parameters: code, transaction: tx);
-        if (rows.isEmpty) return reply(404, {'error':'room_expired'});
+        if (rows.isEmpty) return reply(410, {'error':'room_expired'});
         final state = jsonDecode(rows.first[0] as String) as Json;
         final now = DateTime.now().toUtc().millisecondsSinceEpoch;
         final before = state['version'];

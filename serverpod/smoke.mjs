@@ -6,13 +6,15 @@ const room = token();
 async function send(cmd, status) {
   const res = await fetch(base + '/dispatch', {method:'POST', headers:{'content-type':'application/json'},
     body:JSON.stringify({room, ...cmd}),signal:AbortSignal.timeout(30000)});
-  const data = await res.json();
+  const raw = await res.text();
+  if (!raw.startsWith('{')) throw Error(cmd.op+' returned '+res.status+' without a JSON object: '+raw.slice(0,100));
+  const data = JSON.parse(raw);
   if (status) assert.equal(res.status,status,JSON.stringify(data).slice(0,200));
   return {status:res.status,...data};
 }
 const first = (await send({op:'open'},200)).state;
 assert.equal(first.short,32);
-await send({op:'read',room:token()},404);
+assert.equal((await send({op:'read',room:token()},410)).error,'room_expired');
 await send({op:'open',room:'bad'},400);
 await send({op:'claim', key:token(), version:0, owner:'Fake',bundle:'B1'},400);
 const total = Number(process.env.CLAIMS ?? 2);

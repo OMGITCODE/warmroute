@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import 'package:serverpod/serverpod.dart' show SpaRoute;
-
 import 'src/dispatch_route.dart';
 import 'src/generated/serverpod.dart';
 
